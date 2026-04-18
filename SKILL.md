@@ -271,6 +271,61 @@ body: Never hardcode prompts in application logic — treat them as configuratio
 
 Supported `type`: `book`, `analogy`, `tip`, `warning`, `info`, `quote`, `danger`.
 
+### Detailed explanations (simplified → detailed mapping)
+
+Every callout and sidebyside block can include an optional `details` field. When present, a styled detail section renders below the visual box. This creates a two-layer learning experience:
+
+1. **Simplified** — the callout/box (what to remember)
+2. **Detailed** — the details section (deep explanation, NestJS mapping, production implications)
+
+````markdown
+```callout
+type: book
+title: From the book
+body: |
+  LangGraph models agentic workflows as directed graphs with nodes, edges, and state.
+details: |
+  **How this maps to NestJS:** Think of nodes as service methods — each one receives
+  the current request context (state), does work, and returns a partial update. Edges
+  are like your routing guards: they inspect the state and decide which service to call
+  next. The key difference is that LangGraph edges can LOOP BACK — after a tool executes,
+  control returns to the agent node. In NestJS, middleware flows strictly forward.
+  
+  **Production implication:** Because state is a TypedDict with reducers, parallel nodes
+  can safely write to different keys simultaneously. Without reducers, you'd lose data
+  when multiple nodes write to the same key. Always set `recursion_limit` to prevent
+  infinite loops from LLM hallucinations.
+```
+````
+
+````markdown
+```sidebyside
+title: NestJS module vs LangGraph graph
+left:
+  title: NestJS module
+  color: green
+  items:
+    - "**Controllers** — receive requests"
+    - "**Guards** — decide routing"
+    - "**Services** — do the work"
+right:
+  title: LangGraph graph
+  color: blue
+  items:
+    - "**START node** — receives input"
+    - "**Edges** — decide routing"
+    - "**Nodes** — do the work"
+details: |
+  The mapping is nearly one-to-one, but with one critical difference: LangGraph
+  edges can be **conditional** (routing function returns a string key) and they
+  can **loop back** to earlier nodes. NestJS middleware flows strictly forward.
+  This loop-back capability is what makes LangGraph a graph framework, not a
+  pipeline framework.
+```
+````
+
+The `details` field supports the same inline markdown as `body` (**bold**, *italic*, `code`, paragraphs via blank lines).
+
 ### Code block (syntax highlighted)
 
 Regular fenced code with a language works as-is — Pygments colorizes it, and the theme applies a rounded dark card:

@@ -378,3 +378,44 @@ tr:last-child td { border-bottom: none; }
 
 /* ---- Inline avatars/icons fallback ---- */
 svg { vertical-align: middle; }
+
+/* ═══════════ Details sections (simplified → detailed mapping) ═══════════ */
+
+.callout-details {
+  margin: -4px 0 16px 0;
+  padding: 12px 16px;
+  background: #fafbfc;
+  border-left: 3px solid;
+  border-radius: 0 6px 6px 0;
+  font-size: 9.5pt;
+  line-height: 1.6;
+  color: #2d3436;
+  page-break-inside: avoid;
+}
+.callout-details p { margin: 0.3em 0; }
+.callout-details p:first-child { margin-top: 0; }
+.callout-details p:last-child { margin-bottom: 0; }
+.callout-details strong { color: #0d1b2a; }
+.callout-details code {
+  background: #f1f3f5;
+  color: #e74c3c;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-family: 'Courier New', Consolas, monospace;
+  font-size: 9pt;
+}
+
+.sbs-details {
+  margin: 8px 0 16px 0;
+  padding: 12px 16px;
+  background: #fafbfc;
+  border-left: 3px solid #4361ee;
+  border-radius: 0 6px 6px 0;
+  font-size: 9.5pt;
+  line-height: 1.6;
+  color: #2d3436;
+  page-break-inside: avoid;
+}
+.sbs-details p { margin: 0.3em 0; }
+.sbs-details p:first-child { margin-top: 0; }
+.sbs-details p:last-child { margin-bottom: 0; }

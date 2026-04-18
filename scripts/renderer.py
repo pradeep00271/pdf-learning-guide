@@ -107,12 +107,22 @@ def render_callout(b: dict) -> str:
         f'</div>'
         if title else ""
     )
+    details_raw = b.get("details") or b.get("detail") or ""
+    details_html = ""
+    if details_raw:
+        details_body = _inline_markdown(details_raw)
+        details_html = (
+            f'<div class="callout-details" style="border-color:{c["border"]}">'
+            f'{details_body}</div>'
+        )
+
     return (
         f'<div class="callout callout-{color}" '
         f'style="background:{c["bg"]}; border-color:{c["border"]}">'
         f'{title_html}'
         f'<div class="callout-body">{body_html}</div>'
         f'</div>'
+        f'{details_html}'
     )
 
 
@@ -188,10 +198,16 @@ def render_sidebyside(b: dict) -> str:
         )
 
     title_html = f'<h3 class="sbs-title">{html.escape(title)}</h3>' if title else ""
+    details_raw = b.get("details") or b.get("detail") or ""
+    details_html = ""
+    if details_raw:
+        details_body = _inline_markdown(details_raw)
+        details_html = f'<div class="sbs-details">{details_body}</div>'
     return (
         f'<div class="sidebyside">'
         f'{title_html}'
         f'<div class="sbs-grid">{_side(left)}{_side(right)}</div>'
+        f'{details_html}'
         f'</div>'
     )
 
