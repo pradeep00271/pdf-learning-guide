@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <g stroke="#4c1d95" stroke-width="3">
+    <rect x="30" y="70" width="35" height="60" rx="6" fill="#a78bfa"/>
+    <rect x="75" y="70" width="35" height="60" rx="6" fill="#a78bfa"/>
+    <rect x="120" y="70" width="35" height="60" rx="6" fill="#a78bfa"/>
+    <path d="M 30 100 L 15 100" fill="none" stroke-linecap="round" marker-end="url(#qarrow)"/>
+    <path d="M 170 100 L 185 100" fill="none" stroke-linecap="round" marker-end="url(#qarrow)"/>
+  </g>
+  <defs>
+    <marker id="qarrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#4c1d95"/>
+    </marker>
+  </defs>
+</svg>

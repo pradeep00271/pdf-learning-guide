@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <path d="M 100 20 L 115 40 L 140 30 L 150 55 L 175 65 L 170 90 L 185 110 L 170 130 L 175 155 L 150 165 L 140 190 L 115 180 L 100 200 L 85 180 L 60 190 L 50 165 L 25 155 L 30 130 L 15 110 L 30 90 L 25 65 L 50 55 L 60 30 L 85 40 Z"
+        fill="#6b7280" stroke="#1f2937" stroke-width="3"/>
+  <circle cx="100" cy="110" r="28" fill="white" stroke="#1f2937" stroke-width="3"/>
+</svg>

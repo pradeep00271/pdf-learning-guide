@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect x="30" y="60" width="140" height="80" rx="14" fill="#a78bfa" stroke="#4c1d95" stroke-width="3"/>
+  <text x="100" y="112" text-anchor="middle" font-family="Inter, sans-serif" font-size="32" font-weight="800" fill="white">API</text>
+</svg>

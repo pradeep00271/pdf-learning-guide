@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>{{ title }}</title>
+<style>
+{{ theme_css|safe }}
+{{ pygments_css|safe }}
+</style>
+</head>
+<body>
+
+<section class="cover" style="background:{{ accent_tint }};">
+  <div class="cover-accent" style="background:{{ accent_hex }};"></div>
+  <div class="cover-inner">
+    <div class="cover-eyebrow">Learning guide</div>
+    <h1 class="cover-title">{{ title }}</h1>
+    {% if subtitle %}<p class="cover-subtitle">{{ subtitle }}</p>{% endif %}
+    <div class="cover-meta">
+      {% if author %}<span class="cover-author">{{ author }}</span>{% endif %}
+      {% if date %}<span class="cover-date">{{ date }}</span>{% endif %}
+    </div>
+  </div>
+</section>
+
+<main class="content">
+{{ body_html|safe }}
+</main>
+
+</body>
+</html>
