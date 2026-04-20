@@ -92,6 +92,18 @@ build_from_markdown(markdown_text, output_path="guide.pdf", title="My Guide")
 build_from_dict(doc_dict, output_path="guide.pdf")
 ```
 
+### ⚠️ Python version & path gotchas (discovered Apr 19, 2026)
+
+- **Always use `python3.12`** — weasyprint is installed there, NOT on default `python`
+- **Paths with spaces** (e.g. `~/Documents/Pradeep Projects/`) break when using `subprocess.run(cmd_string, shell=True)`. Use **list-style** subprocess instead:
+  ```python
+  # ❌ Broken: space in path
+  subprocess.run(f"python build.py --output {path}", shell=True)
+  # ✅ Fixed: list-style, no shell interpretation
+  subprocess.run(["python3.12", "build.py", "--output", path])
+  ```
+- **chmod +x** may be needed on `build_pdf.py` if running it directly as a script
+
 ### CLI flags
 
 | Flag | Purpose | Default |
@@ -496,14 +508,117 @@ When generating a PDF, before calling the skill, ask yourself:
 5. **Does the guide end with a recall quiz or key-takeaways list?** If not, add one.
 6. **Have I named recurring characters?** If not, pick 2–3 and use them consistently.
 7. **Are code blocks under 40 lines?** If not, split them or trim.
+8. **Does EVERY callout have a `details` field?** If not, add one. The two-layer approach (simplified box + detailed explanation below) is mandatory, not optional.
+9. **Does EVERY major concept have an analogy?** Not just Chapter 1. Every concept needs the best-fit analogy carrying the explanation.
 
 Run through this checklist BEFORE invoking the skill, not after. The skill renders what you give it — the intelligence is in the content you author.
+
+## ⚠️ Known YAML field gotchas (discovered Apr 20, 2026)
+
+**Comparison blocks use `rows` NOT `items`.** The SKILL.md examples show `items` in some places but `renderer.py` line 160 reads `col.get("rows", [])`. If you use `items`, the comparison columns render with headers but NO content — empty boxes. Always use `rows:` in comparison YAML.
+
+**Callout `details` field is critical.** Without `details`, callouts render as thin colored boxes with no depth. The `details` field creates a rich explanation section below the callout. This is what makes the two-layer learning approach work — simplified takeaway in the box, deep explanation below.
+Run through this checklist BEFORE invoking the skill, not after. The skill renders what you give it — the intelligence is in the content you author.
+
+**After building, verify comparison blocks rendered content:**
+```bash
+pdftotext output.pdf - | grep -A 5 "Your Table Title"
+```
+
+## ⚠️ CSS Rendering Gotchas (discovered Apr 20, 2026)
+
+### Cover page overflow into page 2
+**Symptom:** Content from page 2 is hidden behind the cover page elements, or the cover title/text bleeds onto page 2.
+
+**Cause:** The cover CSS uses `height: 100vh` which is viewport-relative. In paged media (WeasyPrint), `100vh` doesn't map cleanly to a single A4 page, causing the cover section to span into page 2.
+
+**Fix:** In `templates/theme_bytebytego.css`, change `.cover` to use a fixed height:
+```css
+.cover {
+  page-break-after: always;
+  page-break-inside: avoid;
+  height: 260mm;       /* was: height: 100vh */
+  overflow: hidden;    /* added */
+}
+.cover-accent {
+  height: 260mm;       /* was: height: 100% */
+}
+```
+
+### SVG diagrams content hidden/clipped (Apr 20, 2026 — 5 iterations to diagnose)
+**Symptom:** Flowchart or sequence diagram content is hidden, cut off, or not visible. The text extraction (`pdftotext`) shows the content exists in the PDF, but it's visually invisible.
+
+**Root Cause:** The SVG viewBox dimensions exceed the A4 page bounds, and WeasyPrint clips content that overflows. Specifically:
+- Flowcharts with `layer_gap=140` and `within_gap=220` produce viewBox heights >1000px (>841pts A4 height)
+- Sequence diagrams with `COL_W=200` produce viewBox widths >1000px (>595pts A4 width)
+- WeasyPrint does NOT auto-scale oversized SVGs the way browsers do — it clips at page boundary
+- Adding `overflow: hidden; max-height: 300mm` to CSS makes it WORSE by explicitly clipping
+
+**Fix (in `scripts/diagrams.py`):** Reduce layout constants to fit A4 (595×841pts):
+```python
+# Sequence diagram — OLD → NEW
+COL_W = 200 → 150
+MARGIN_X = 40 → 20
+AVATAR_H = 100 → 70
+NAME_H = 30 → 22
+HEADER_H = 270 → 210
+ROW_H = 82 → 60
+MSG_PAD_BOTTOM = 40 → 25
+
+# Flowchart — OLD → NEW
+layer_gap = 140 → 80   # THIS IS THE KEY — vertical spacing
+within_gap = 220 → 180
+
+# Shape sizes — OLD → NEW
+"rect":     (180, 60) → (150, 50)
+"pill":     (140, 52) → (120, 44)
+"diamond":  (160, 90) → (140, 75)
+"circle":   (100, 100) → (80, 80)
+"cylinder": (160, 70) → (140, 60)
+
+# Canvas margins — OLD → NEW
+width = 240 + ... → 200 + ...
+height = 240 + ... → 200 + ...
+
+# Font sizes — reduce label text from 12pt → 10pt, edge labels from 11pt → 9pt
+# Wrap labels at max_chars=18 (was 22) for flowchart, 24 (was 30) for sequence
+```
+
+Also add `preserveAspectRatio="xMidYMid meet"` to both SVG generators:
+```python
+# In render_sequence() and render_flowchart():
+f'width="100%" preserveAspectRatio="xMidYMid meet" style="font-family: ..."'
+```
+
+**DO NOT** add `overflow: hidden` or `max-height` to the `.diagram` CSS class — this clips the scaled SVG content. Keep the diagram CSS as:
+```css
+.diagram {
+  margin: 16px 0;
+  padding: 0;
+  text-align: center;
+  page-break-inside: avoid;
+}
+.diagram svg { max-width: 100%; height: auto; }
+```
+
+**Verification:** After building, check diagram viewBox fits A4:
+```bash
+python3 -c "
+import sys; sys.path.insert(0, 'scripts'); from diagrams import render_flowchart
+svg = render_flowchart(your_block)
+import re; vb = re.search(r'viewBox=\"0 0 (\d+) (\d+)\"', svg)
+w, h = int(vb.group(1)), int(vb.group(2))
+print(f'ViewBox: {w}x{h} — fits A4: {w <= 595 and h <= 841}')
+"
+```
 
 ## Known limitations (v1)
 
 - Only one theme shipped (`bytebytego`). `professional` and `dark` are planned.
-- Sequence diagrams support up to 6 actors comfortably. More causes horizontal overflow.
-- Flowcharts use a simple grid auto-layout. For very large graphs, consider splitting into subgraphs.
+- Sequence diagrams: max ~5 actors comfortably at current COL_W=150. 6+ actors overflow horizontally.
+- Flowcharts: max ~7 layers vertically at layer_gap=80. Deeper graphs overflow A4 height (841pts).
+- Flowcharts: max ~3 nodes per layer at within_gap=180. Wider layers overflow A4 width (595pts).
+- For very large diagrams, consider splitting into subgraphs or using LR direction instead of TB.
 - No client-side JS — PDF is static.
 - Mermaid input is not (yet) supported. Use the native `sequence` / `flowchart` fences.
 
@@ -516,6 +631,34 @@ Run through this checklist BEFORE invoking the skill, not after. The skill rende
 | Diagram cut off on right side | Too many actors / nodes — split the diagram |
 | Code block overflows | Trim lines, or use `language: none` to disable Pygments wrapping |
 | Output looks ugly in print | Ensure `@page` margins aren't overridden by user theme |
+| **Comparison table renders empty** (headers only, no rows) | ⚠️ **You used `items:` instead of `rows:`.** The `comparison` block expects `rows:` for list content. `sidebyside` uses `items:`, but `comparison` uses `rows:`. This is the #1 YAML gotcha. Always double-check. |
+| **Cover page bleeds into page 2 / content hidden behind cover** | Cover uses `height: 100vh` which is viewport-relative and unreliable in paged media. Fix: change to `height: 260mm` (fixed) in `theme_bytebytego.css`. Also add `overflow: hidden` and `page-break-inside: avoid`. See CSS patch from Apr 2026. |
+| **Diagrams overflow / cut off or content hidden behind SVG** | ⚠️ **Do NOT add `overflow: hidden` or `max-height` to CSS — this clips content.** The real fix is reducing diagram dimensions in `scripts/diagrams.py` to fit A4. See "SVG diagrams content hidden/clipped" in CSS Gotchas section. Key change: `layer_gap` 140→80, `COL_W` 200→150, plus add `preserveAspectRatio="xMidYMid meet"` to SVG tags. |
+
+## ⚠️ Critical YAML Gotchas
+
+These silent failures produce broken PDFs with no parse errors:
+
+### `comparison` uses `rows:`, NOT `items:`
+```yaml
+# ❌ WRONG — renders empty columns (no error thrown)
+columns:
+  - header: Option A
+    color: green
+    items:          # <-- WRONG KEY
+      - Benefit 1
+
+# ✅ CORRECT
+columns:
+  - header: Option A
+    color: green
+    rows:           # <-- CORRECT KEY
+      - Benefit 1
+```
+
+**Why this happens:** `sidebyside` blocks use `items:` for their list content, so it's natural to assume `comparison` does too. It doesn't. The renderer silently reads `col.get("rows", [])` and returns an empty list when `items:` is present. No error, no warning — just empty columns.
+
+**Detection tip:** After building, run `pdftotext output.pdf - | grep -A 10 "Your Table Title"` to verify comparison content rendered. If you see headers but no bullet points, you have this bug.
 
 ## Versioning
 

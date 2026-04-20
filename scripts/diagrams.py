@@ -92,17 +92,16 @@ def render_sequence(block: dict[str, Any]) -> str:
     accent = block.get("accent", "green")
     accent_c = COLORS.get(accent, COLORS["green"])
 
-    # Layout constants
-    COL_W = 200
-    MARGIN_X = 40
-    AVATAR_H = 100
-    NAME_H = 30
-    # Actor card: y=105 to y=105+AVATAR_H+NAME_H+16 = y=251
-    # Header must end below that so first message doesn't overlap
-    HEADER_H = 270
-    ROW_H = 82
-    MSG_PAD_BOTTOM = 40
-    LIFELINE_TOP = 245  # where dashed lines start (just below actor cards)
+    # Layout constants — sized to fit A4 (595pts) with margins (~490pts usable)
+    COL_W = 150
+    MARGIN_X = 20
+    AVATAR_H = 70
+    NAME_H = 22
+    # Actor card: header area above lifelines
+    HEADER_H = 210
+    ROW_H = 60
+    MSG_PAD_BOTTOM = 25
+    LIFELINE_TOP = 195  # where dashed lines start (just below actor cards)
 
     n_actors = len(actors)
     width = MARGIN_X * 2 + COL_W * n_actors
@@ -118,7 +117,7 @@ def render_sequence(block: dict[str, Any]) -> str:
 
     parts.append(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
-        f'width="100%" style="font-family: Inter, -apple-system, Segoe UI, Roboto, sans-serif;">'
+        f'width="100%" preserveAspectRatio="xMidYMid meet" style="font-family: Inter, -apple-system, Segoe UI, Roboto, sans-serif;">'
     )
 
     # Background with rounded corners in the accent tint
@@ -234,9 +233,9 @@ def render_sequence(block: dict[str, Any]) -> str:
 
         # Label box (centered above line)
         label = m.get("label", "")
-        lines = _wrap_text(label, max_chars=30)
-        text_w = max(8 * len(l) for l in lines) + 40
-        text_h = 22 + 16 * (len(lines) - 1) + 10
+        lines = _wrap_text(label, max_chars=24)
+        text_w = max(7 * len(l) for l in lines) + 32
+        text_h = 18 + 14 * (len(lines) - 1) + 8
         cx = (x1 + x2) / 2
         lx = cx - text_w / 2
         ly = y - text_h - 6
@@ -245,9 +244,9 @@ def render_sequence(block: dict[str, Any]) -> str:
             f'fill="white" stroke="{c["border"]}" stroke-width="1.5" />'
         )
         for j, line in enumerate(lines):
-            ty = ly + 16 + j * 16
+            ty = ly + 14 + j * 14
             weight = "700" if j == 0 else "500"
-            size = "12" if j == 0 else "11"
+            size = "10" if j == 0 else "9"
             fcolor = c["text"] if j == 0 else COLORS["gray"]["text"]
             parts.append(
                 f'<text x="{cx}" y="{ty}" text-anchor="middle" '
@@ -322,11 +321,11 @@ def _topological_layers(nodes: list[dict], edges: list[dict]) -> list[list[str]]
 
 
 _SHAPE_SIZES = {
-    "rect":     (180, 60),
-    "pill":     (140, 52),
-    "diamond":  (160, 90),
-    "circle":   (100, 100),
-    "cylinder": (160, 70),
+    "rect":     (150, 50),
+    "pill":     (120, 44),
+    "diamond":  (140, 75),
+    "circle":   (80, 80),
+    "cylinder": (140, 60),
 }
 
 
@@ -394,13 +393,13 @@ def render_flowchart(block: dict[str, Any]) -> str:
     layers = _topological_layers(nodes, edges)
     nodes_by_id = {n["id"]: n for n in nodes}
 
-    # Spacing
+    # Spacing — sized to fit A4 (595pts width, 841pts height) with margins
     if direction == "LR":
-        layer_gap = 240
-        within_gap = 120
+        layer_gap = 200
+        within_gap = 100
     else:  # TB
-        layer_gap = 140
-        within_gap = 220
+        layer_gap = 80
+        within_gap = 180
 
     # Compute positions
     positions: dict[str, tuple[float, float]] = {}
@@ -417,18 +416,18 @@ def render_flowchart(block: dict[str, Any]) -> str:
                 y = 120 + li * layer_gap
             positions[nid] = (x, y)
 
-    # Canvas size
+    # Canvas size — margins are 100 each side
     if direction == "LR":
-        width = 240 + len(layers) * layer_gap
-        height = 240 + max_in_layer * within_gap
+        width = 200 + len(layers) * layer_gap
+        height = 200 + max_in_layer * within_gap
     else:
-        width = 240 + max_in_layer * within_gap
-        height = 240 + len(layers) * layer_gap
+        width = 200 + max_in_layer * within_gap
+        height = 200 + len(layers) * layer_gap
 
     parts: list[str] = []
     parts.append(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
-        f'width="100%" style="font-family: Inter, -apple-system, Segoe UI, Roboto, sans-serif;">'
+        f'width="100%" preserveAspectRatio="xMidYMid meet" style="font-family: Inter, -apple-system, Segoe UI, Roboto, sans-serif;">'
     )
     parts.append(
         f'<rect x="0" y="0" width="{width}" height="{height}" rx="16" ry="16" '
@@ -539,7 +538,7 @@ def render_flowchart(block: dict[str, Any]) -> str:
                 f'<rect x="{mx - lw/2}" y="{my - 12}" width="{lw}" height="22" '
                 f'rx="11" ry="11" fill="white" stroke="{c["border"]}" stroke-width="1" />'
                 f'<text x="{mx}" y="{my + 3}" text-anchor="middle" '
-                f'font-size="11" font-weight="600" fill="{c["text"]}">'
+                f'font-size="9" font-weight="600" fill="{c["text"]}">'
                 f'{_escape(label)}</text>'
             )
 
@@ -558,15 +557,15 @@ def render_flowchart(block: dict[str, Any]) -> str:
 
         # Label (wrap)
         label = n.get("label", nid)
-        lines = _wrap_text(label, max_chars=22)
-        line_h = 14
+        lines = _wrap_text(label, max_chars=18)
+        line_h = 12
         total_h = line_h * len(lines)
         start_y = cy - total_h / 2 + line_h - 2
         for j, line in enumerate(lines):
             ty = start_y + j * line_h
             parts.append(
                 f'<text x="{cx}" y="{ty}" text-anchor="middle" '
-                f'font-size="12" font-weight="700" fill="{color["text"]}">'
+                f'font-size="10" font-weight="700" fill="{color["text"]}">'
                 f'{_escape(line)}</text>'
             )
 
